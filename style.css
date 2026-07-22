@@ -73,8 +73,8 @@ body {
 
 /* 3D Container Viewport */
 .card-container {
-    width: 800px;   
-    height: 630px;
+    width: 600px;   
+    height: 400px;
     perspective: 2000px; 
     cursor: pointer;
 }
