@@ -369,205 +369,197 @@ const total = elements.length;
 let autoPlayTimer = null;
 let currentSpeed = 5000; // Updated default speed to 5s
 
-// DOM Element Registry 
-const cardContainer = document.getElementById('card-container');
+// --- DOM Elements ---
 const card = document.getElementById('card');
+const cardNumber = document.getElementById('card-number');
+const verbBase = document.getElementById('verb-base');
+const verbMeaning = document.getElementById('verb-meaning');
+const verbV2 = document.getElementById('verb-v2');
+const verbV3 = document.getElementById('verb-v3');
+const verbExample = document.getElementById('verb-example');
+const progressIndicator = document.getElementById('progress-indicator');
+
 const prevBtn = document.getElementById('prev-btn');
 const nextBtn = document.getElementById('next-btn');
-const playHub = document.getElementById('play-hub');
-const mainPlayBtn = document.getElementById('main-play-btn');
-const speedButtons = document.querySelectorAll('.speed-options button');
+const randomBtn = document.getElementById('random-btn');
+const audioBtn = document.getElementById('audio-btn');
 const searchInput = document.getElementById('search-input');
+const suggestionsBox = document.getElementById('search-suggestions');
 
-const fNumber = document.getElementById('f-number');
-const fSymbol = document.getElementById('f-symbol');
-const fName = document.getElementById('f-name');
-const fWeight = document.getElementById('f-weight');
+// --- App State ---
+let currentIndex = 0;
+let selectedSuggestionIndex = -1;
 
-const bCategory = document.getElementById('b-category');
-const bConfig = document.getElementById('b-config');
-const bState = document.getElementById('b-state');
-const bDiscoverer = document.getElementById('b-discoverer');
-const progressText = document.getElementById('progress-text');
+// --- Functions ---
 
-// Text to Speech Engine Controller 
-function speakElement(item) {
+// 1. Update card content and display
+function updateCard(index, speakAudio = false) {
+    const item = elements[index];
+
+    cardNumber.textContent = `#${item.n}`;
+    verbBase.textContent = item.s;
+    verbMeaning.textContent = item.config;
+    verbV2.textContent = item.v2;
+    verbV3.textContent = item.v3;
+    verbExample.textContent = `"${item.example}"`;
+    progressIndicator.textContent = `Card ${index + 1} / ${elements.length}`;
+
+    if (speakAudio) {
+        speakWord(item.s);
+    }
+}
+
+// 2. Text-To-Speech Audio
+function speakWord(text) {
     if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel(); 
-        
-        // Formats string to pronounce both words with a natural delay/pause
-        const textToRead = item.s
-            .replace(/\//g, ' or ')  // Converts "Was/Were" -> "Was or Were"
-            .replace(' - ', ', ');   // Replaces hyphen with a pause between V1 and V2
-            
-        const utterance = new SpeechSynthesisUtterance(textToRead);
-        utterance.lang = 'en-US'; 
-        utterance.rate = 0.9; 
+        window.speechSynthesis.cancel(); // Stop current speech
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
         window.speechSynthesis.speak(utterance);
     }
 }
 
-// Active Interface Component Builder
-function updateCard(index, triggerVoice = false) {
-    const item = elements[index];
-    
-    // Dynamic Translation Locale Catch
-    const currentLang = localStorage.getItem("pageLang") || "en";
-    if(currentLang === "vi") {
-         progressText.innerText = `Từ ${item.n} trên ${total}`;
-    } else {
-         progressText.innerText = `Word ${item.n} of ${total}`;
+// 3. Autocomplete / Suggestions Render
+function showSuggestions(query) {
+    if (!query) {
+        suggestionsBox.style.display = 'none';
+        suggestionsBox.innerHTML = '';
+        return;
     }
 
-    // Front View updates
-    fNumber.innerText = item.n;
-    fSymbol.innerText = item.s;
-    fName.innerText = item.name;
-    fWeight.innerText = item.w;
+    const matches = elements.filter(item =>
+        item.s.toLowerCase().includes(query) ||
+        item.name.toLowerCase().includes(query) ||
+        item.config.toLowerCase().includes(query)
+    ).slice(0, 8); // Top 8 suggestions
 
-    // Back View updates
-    bCategory.innerText = item.catName;
-    bConfig.innerText = item.config;
-    bState.innerText = item.state;
-    bDiscoverer.innerText = item.disc;
-
-    // Execute speech synthesis audio
-    if (triggerVoice) {
-        speakElement(item);
+    if (matches.length === 0) {
+        suggestionsBox.style.display = 'none';
+        suggestionsBox.innerHTML = '';
+        return;
     }
+
+    suggestionsBox.innerHTML = matches.map((item) => {
+        const regex = new RegExp(`(${query})`, 'gi');
+        const highlightedVerb = item.s.replace(regex, '<mark>$1</mark>');
+
+        return `
+            <div class="suggestion-item" data-index="${item.n - 1}">
+                <span class="suggestion-verb">${highlightedVerb}</span>
+                <span class="suggestion-meaning">${item.config}</span>
+            </div>
+        `;
+    }).join('');
+
+    suggestionsBox.style.display = 'block';
+    selectedSuggestionIndex = -1;
+
+    document.querySelectorAll('.suggestion-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const index = parseInt(item.getAttribute('data-index'));
+            selectVerbIndex(index);
+        });
+    });
 }
 
-// Flashcard Real-Time Search Handler
-searchInput.addEventListener('input', (e) => {
-    const query = e.target.value.toLowerCase().trim();
-    if (!query) return;
+// 4. Select verb from dropdown
+function selectVerbIndex(index) {
+    currentIndex = index;
+    card.classList.remove('flipped');
+    updateCard(currentIndex, true);
+    suggestionsBox.style.display = 'none';
+    searchInput.value = elements[currentIndex].s;
+}
 
-    const foundIndex = elements.findIndex(item => 
-        item.s.toLowerCase().includes(query) || 
-        item.name.toLowerCase().includes(query) || 
-        item.config.toLowerCase().includes(query)
-    );
+// 5. Highlight selection for Arrow Keys
+function updateActiveSuggestion(items) {
+    items.forEach((item, index) => {
+        if (index === selectedSuggestionIndex) {
+            item.classList.add('active');
+            item.scrollIntoView({ block: 'nearest' });
+        } else {
+            item.classList.remove('active');
+        }
+    });
+}
 
-    if (foundIndex !== -1) {
-        currentIndex = foundIndex;
-        card.classList.remove('flipped'); 
-        updateCard(currentIndex, false); 
-    }
-});
+// --- Event Listeners ---
 
-searchInput.addEventListener('click', (e) => {
-    e.stopPropagation();
-});
-
-// Flashcard 3D Perspective Flip Toggle 
-cardContainer.addEventListener('click', () => {
+// Flip Card
+card.addEventListener('click', (e) => {
+    // Ignore click on audio button
+    if (e.target.closest('#audio-btn')) return;
     card.classList.toggle('flipped');
 });
 
-// Autoplay Loop Sequence Task
-function startAutoPlay() {
-    autoPlayTimer = setInterval(() => {
-        if (card.classList.contains('flipped')) {
-            card.classList.remove('flipped');
-            setTimeout(() => {
-                currentIndex = (currentIndex + 1) % total;
-                updateCard(currentIndex, true);
-            }, 250);
-        } else {
-            currentIndex = (currentIndex + 1) % total;
-            updateCard(currentIndex, true);
+// Audio Button
+audioBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    speakWord(elements[currentIndex].s);
+});
+
+// Controls
+prevBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex - 1 + elements.length) % elements.length;
+    card.classList.remove('flipped');
+    updateCard(currentIndex);
+});
+
+nextBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex + 1) % elements.length;
+    card.classList.remove('flipped');
+    updateCard(currentIndex);
+});
+
+randomBtn.addEventListener('click', () => {
+    let newIndex;
+    do {
+        newIndex = Math.floor(Math.random() * elements.length);
+    } while (newIndex === currentIndex && elements.length > 1);
+    
+    currentIndex = newIndex;
+    card.classList.remove('flipped');
+    updateCard(currentIndex, true);
+});
+
+// Search Input Listener
+searchInput.addEventListener('input', (e) => {
+    const query = e.target.value.toLowerCase().trim();
+    showSuggestions(query);
+});
+
+// Search Keyboard Controls
+searchInput.addEventListener('keydown', (e) => {
+    const items = suggestionsBox.querySelectorAll('.suggestion-item');
+    if (!items.length || suggestionsBox.style.display === 'none') return;
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        selectedSuggestionIndex = (selectedSuggestionIndex + 1) % items.length;
+        updateActiveSuggestion(items);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        selectedSuggestionIndex = (selectedSuggestionIndex - 1 + items.length) % items.length;
+        updateActiveSuggestion(items);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < items.length) {
+            items[selectedSuggestionIndex].click();
+        } else if (items.length > 0) {
+            items[0].click();
         }
-    }, currentSpeed);
-}
-
-// Play Hub Button Action Handling
-mainPlayBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (autoPlayTimer) {
-        clearInterval(autoPlayTimer);
-        autoPlayTimer = null;
-        playHub.classList.remove('expanded');
-        mainPlayBtn.innerText = "Play";
-        speedButtons.forEach(btn => btn.classList.remove('active-speed'));
-    } else {
-        playHub.classList.add('expanded');
-        mainPlayBtn.innerText = "Pause";
-        // Defaulting active speed button to 5s (5000ms)
-        const defaultSpeedBtn = document.querySelector('.speed-options button[data-speed="5000"]');
-        if (defaultSpeedBtn) defaultSpeedBtn.classList.add('active-speed');
-        currentSpeed = 5000;
-        startAutoPlay();
-        speakElement(elements[currentIndex]);
+    } else if (e.key === 'Escape') {
+        suggestionsBox.style.display = 'none';
     }
 });
 
-// Play Hub Speed Choice Switch Hooks (Updated to 2s / 5s / 10s)
-speedButtons.forEach(button => {
-    button.addEventListener('click', (e) => {
-        e.stopPropagation();
-        speedButtons.forEach(btn => btn.classList.remove('active-speed'));
-        button.classList.add('active-speed');
-        currentSpeed = parseInt(button.getAttribute('data-speed'));
-        
-        if (autoPlayTimer) {
-            clearInterval(autoPlayTimer);
-            startAutoPlay();
-        }
-    });
-});
-
-// Next Navigation Controller
-nextBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; }
-    playHub.classList.remove('expanded');
-    mainPlayBtn.innerText = "Play";
-    speedButtons.forEach(btn => btn.classList.remove('active-speed'));
-
-    if (card.classList.contains('flipped')) {
-        card.classList.remove('flipped');
-        setTimeout(() => { 
-            currentIndex = (currentIndex + 1) % total; 
-            updateCard(currentIndex, true); 
-        }, 250);
-    } else {
-        currentIndex = (currentIndex + 1) % total;
-        updateCard(currentIndex, true);
-    }
-});
-
-// Previous Navigation Controller
-prevBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; }
-    playHub.classList.remove('expanded');
-    mainPlayBtn.innerText = "Play";
-    speedButtons.forEach(btn => btn.classList.remove('active-speed'));
-
-    if (card.classList.contains('flipped')) {
-        card.classList.remove('flipped');
-        setTimeout(() => { 
-            currentIndex = (currentIndex - 1 + total) % total; 
-            updateCard(currentIndex, true); 
-        }, 250);
-    } else {
-        currentIndex = (currentIndex - 1 + total) % total;
-        updateCard(currentIndex, true);
-    }
-});
-
-// Global user out-of-bounds reset catch
+// Dismiss dropdown on outside click
 document.addEventListener('click', (e) => {
-    if (!e.target.closest('.controls') && !e.target.closest('#card-container') && !e.target.closest('.search-container')) {
-        if (autoPlayTimer) {
-            clearInterval(autoPlayTimer);
-            autoPlayTimer = null;
-            playHub.classList.remove('expanded');
-            mainPlayBtn.innerText = "Play";
-            speedButtons.forEach(btn => btn.classList.remove('active-speed'));
-        }
+    if (!e.target.closest('.search-container')) {
+        suggestionsBox.style.display = 'none';
     }
 });
 
-// Initial Setup Launch View Call 
-updateCard(currentIndex, false);
+// --- Initialize App ---
+updateCard(currentIndex);
