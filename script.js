@@ -134,9 +134,15 @@ const progressText = document.getElementById('progress-text');
 function speakElement(item) {
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel(); 
-        const utterance = new SpeechSynthesisUtterance(item.s.split(' - ')[0]); // Phát âm dạng V1
+        
+        // Formats string to pronounce both words with a natural delay/pause
+        const textToRead = item.s
+            .replace(/\//g, ' or ')  // Converts "Was/Were" -> "Was or Were"
+            .replace(' - ', ', ');   // Replaces hyphen with a pause between V1 and V2
+            
+        const utterance = new SpeechSynthesisUtterance(textToRead);
         utterance.lang = 'en-US'; 
-        utterance.rate = 0.95; 
+        utterance.rate = 0.9; 
         window.speechSynthesis.speak(utterance);
     }
 }
