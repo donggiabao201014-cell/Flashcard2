@@ -3,88 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Động Từ Bất Quy Tắc</title>
+    <title>Irregular Verbs Flashcards</title>
     <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 </head>
 <body>
 
-    <!-- Khu vực Progress và Search Bar -->
-    <div class="top-bar">
-        <div class="progress">
-            <a href="#" id="progress-text">Word 1 of 100</a>
-        </div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <h1><i class="fa-solid fa-brain"></i> Irregular Verbs</h1>
+            <div class="progress-badge" id="progress-indicator">Card 1 / 100</div>
+        </header>
+
+        <!-- Search Bar with Suggestions Dropdown -->
         <div class="search-container">
-            <input type="text" id="search-input" placeholder="Search verb or meaning...">
+            <input type="text" id="search-input" placeholder="Search verb or meaning..." autocomplete="off">
+            <div id="search-suggestions" class="suggestions-dropdown"></div>
         </div>
-    </div>
 
-    <div class="card-container" id="card-container">
-        <div class="card" id="card">
-            
-            <!-- Mặt trước thẻ -->
-            <div class="card-face card-front">
-                <div class="atomic-number" id="f-number">1</div>
-                <div class="symbol" id="f-symbol">Be - Was/Were</div>
-                <div class="name" id="f-name">be - was/were /biː/ - /wɒz/, /wɜː(r)/</div>
-                <div class="weight" id="f-weight"></div>
-                <div class="tap-hint" data-en="Click Card To Flip" data-vi="Bấm Vào Thẻ Để Lật">Click Card To Flip</div>
-            </div>
-
-            <!-- Mặt sau thẻ -->
-            <div class="card-face card-back">
-                <h3 id="b-category">VERB</h3>
-                <div class="info-group">
-                    <div class="info-item">
-                        <span data-en="Meaning:" data-vi="Định Nghĩa:">Meaning:</span>
-                        <span id="b-config">Thì, là, ở</span>
-                    </div>
-                    <div class="info-item">
-                        <span data-en="Grammar Type:" data-vi="Trạng Thái Chuẩn:">Grammar Type:</span>
-                        <span id="b-state">Irregular</span>
-                    </div>
-                    <span id="b-discoverer" style="display: none;"></span>
+        <!-- Flashcard Area -->
+        <div class="card-wrapper">
+            <div class="card" id="card">
+                <!-- Front Side -->
+                <div class="card-face card-front">
+                    <span class="card-number" id="card-number">#1</span>
+                    <button class="audio-btn" id="audio-btn" title="Listen pronunciation">
+                        <i class="fa-solid fa-volume-high"></i>
+                    </button>
+                    <div class="verb-title" id="verb-base">Base Form</div>
+                    <div class="hint-text"><i class="fa-solid fa-rotate"></i> Click card to flip</div>
                 </div>
-                <div class="tap-hint" data-en="Click Card To Flip" data-vi="Bấm Vào Thẻ Để Lật">Click Card To Flip</div>
+
+                <!-- Back Side -->
+                <div class="card-face card-back">
+                    <div class="meaning-badge" id="verb-meaning">Meaning / Vietnamese</div>
+                    <div class="forms-grid">
+                        <div class="form-group">
+                            <span class="form-label">Past Simple (V2)</span>
+                            <span class="form-value" id="verb-v2">V2</span>
+                        </div>
+                        <div class="form-group">
+                            <span class="form-label">Past Participle (V3)</span>
+                            <span class="form-value" id="verb-v3">V3</span>
+                        </div>
+                    </div>
+                    <div class="example-box">
+                        <span class="example-label">Example:</span>
+                        <p class="example-text" id="verb-example">Example sentence goes here...</p>
+                    </div>
+                </div>
             </div>
-
-        </div>
-    </div>
-
-   <div class="controls">
-        <button id="prev-btn" class="nav-btn" data-en="Previous" data-vi="Trước Đó">Previous</button>
-        
-        <div class="play-hub" id="play-hub">
-            <button id="main-play-btn" type="button" data-en="Play" data-vi="Phát">Play</button>
-            <div class="speed-options">
-                <button type="button" data-speed="2000">2s</button>
-                <button type="button" data-speed="5000">5s</button>
-                <button type="button" data-speed="10000">10s</button>
-            </div>
         </div>
 
-        <button id="next-btn" class="nav-btn" data-en="Next" data-vi="Tiếp Theo">Next</button>
+        <!-- Control Buttons -->
+        <div class="controls">
+            <button class="btn btn-nav" id="prev-btn">
+                <i class="fa-solid fa-chevron-left"></i> Prev
+            </button>
+            <button class="btn btn-action" id="random-btn">
+                <i class="fa-solid fa-shuffle"></i> Random
+            </button>
+            <button class="btn btn-nav" id="next-btn">
+                Next <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
     </div>
 
     <script src="script.js"></script>
-    <script>
-    document.addEventListener("DOMContentLoaded", function () {
-        function applyLanguageTranslation() {
-            const currentLang = localStorage.getItem("pageLang") || "en";
-            document.querySelectorAll("[data-en]").forEach(el => {
-                const targetText = el.getAttribute(`data-${currentLang}`);
-                if (targetText) {
-                    el.innerText = targetText;
-                }
-            });
-            
-            // Cập nhật placeholder cho ô tìm kiếm dựa theo ngôn ngữ
-            const searchInput = document.getElementById("search-input");
-            if (searchInput) {
-                searchInput.placeholder = currentLang === "vi" ? "Tìm động từ hoặc ý nghĩa..." : "Search verb or meaning...";
-            }
-        }
-        applyLanguageTranslation();
-    });
-    </script>
 </body>
 </html>
